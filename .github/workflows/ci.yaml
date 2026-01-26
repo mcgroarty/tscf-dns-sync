@@ -52,3 +52,19 @@ jobs:
         run: |
           pip install mypy types-requests types-PyYAML
           python -m mypy tscf_dns_sync
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install bandit
+        run: pip install bandit[toml]
+
+      - name: Run security scan
+        run: bandit -r tscf_dns_sync -c pyproject.toml

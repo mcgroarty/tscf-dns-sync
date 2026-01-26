@@ -14,7 +14,7 @@ from tscf_dns_sync.models import ExitCode, TailscaleDevice
 logger = logging.getLogger(__name__)
 
 # OAuth token endpoint
-OAUTH_TOKEN_URL = "https://api.tailscale.com/api/v2/oauth/token"
+OAUTH_TOKEN_URL = "https://api.tailscale.com/api/v2/oauth/token"  # nosec B105
 
 
 class TailscaleError(Exception):
@@ -67,6 +67,7 @@ class TailscaleClient:
                     "client_secret": self.config.client_secret,
                 },
                 headers={"Content-Type": "application/x-www-form-urlencoded"},
+                timeout=30,
             )
 
             if response.status_code == 401:

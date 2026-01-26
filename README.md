@@ -1,5 +1,7 @@
 # tscf-dns-sync
 
+[![Lint and Test](https://github.com/mcgroarty/tscf-dns-sync/actions/workflows/ci.yaml/badge.svg)](https://github.com/mcgroarty/tscf-dns-sync/actions/workflows/ci.yaml)
+
 Sync your TailScale devices to CloudFlare DNS.
 
 This tool automatically creates DNS records for all your [TailScale][ts] devices
