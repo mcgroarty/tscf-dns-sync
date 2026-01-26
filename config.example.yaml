@@ -1,0 +1,26 @@
+# tscf-dns-sync configuration file
+# See DESIGN.md for full documentation
+
+tailscale:
+  client_id: "k1234abc..."        # OAuth client ID (create at admin.tailscale.com)
+  client_secret: "tskey-client-xxxx"  # OAuth client secret (or use --tailscale-client-secret)
+  tailnet: "example.com"          # your tailnet name
+  # api_base_url: "https://api.tailscale.com"  # optional
+
+cloudflare:
+  api_token: "your-cloudflare-api-token"  # or use --cloudflare-api-token CLI option
+  # zone_id: "abc123"             # optional, auto-detected from dns.domain
+
+dns:
+  domain: "ts.example.com"        # records created as <hostname>.ts.example.com
+  proxied: false                  # CloudFlare proxy disabled for Tailscale IPs
+  ttl: 300                        # TTL in seconds (5 minutes)
+
+sync:
+  record_tag: "tscf-dns-sync"     # identifies records managed by this tool
+  expiration_days: 30             # remove records not seen for 30 days
+  dry_run: false                  # set to true for preview mode
+
+logging:
+  level: "INFO"                   # DEBUG, INFO, WARNING, ERROR
+  format: "text"                  # text or json
