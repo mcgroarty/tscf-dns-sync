@@ -46,7 +46,7 @@ jobs:
           pip install pytest pytest-cov
 
       - name: Run tests
-        run: python -m pytest -v --cov=tscf_dns_sync --cov-report=term-missing
+        run: python -m pytest -v --cov=tscf_dns_sync --cov-report=term-missing --cov-fail-under=60
 
       - name: Type check
         run: |

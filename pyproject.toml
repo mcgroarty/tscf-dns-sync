@@ -92,7 +92,7 @@ disallow_untyped_defs = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-v --cov=tscf_dns_sync --cov-report=term-missing"
+addopts = "-v --cov=tscf_dns_sync --cov-report=term-missing --cov-fail-under=60"
 
 [tool.coverage.run]
 source = ["tscf_dns_sync"]
