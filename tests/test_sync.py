@@ -366,6 +366,51 @@ class TestDnsSyncListManagedRecords:
         assert result[0].record.name == "server.ts.example.com"
 
 
+class TestDnsSyncListUnmanagedRecords:
+    """Tests for list_unmanaged_records."""
+
+    def test_list_unmanaged_records(
+        self, sync: DnsSync, mock_cloudflare: MagicMock
+    ) -> None:
+        """Test listing unmanaged records."""
+        today = date.today()
+        mock_cloudflare.get_dns_records.return_value = [
+            DnsRecord(
+                id="rec1",
+                name="server.ts.example.com",
+                type="A",
+                content="100.64.1.1",
+                ttl=300,
+                proxied=False,
+                comment=f"tscf-test|{today}|{today}",
+            ),
+            DnsRecord(
+                id="rec2",
+                name="manual.ts.example.com",
+                type="A",
+                content="192.168.1.1",
+                ttl=300,
+                proxied=False,
+                comment="manually created",
+            ),
+            DnsRecord(
+                id="rec3",
+                name="another.ts.example.com",
+                type="A",
+                content="192.168.1.2",
+                ttl=300,
+                proxied=False,
+                comment=None,
+            ),
+        ]
+
+        result = sync.list_unmanaged_records()
+
+        assert len(result) == 2
+        names = {r.name for r in result}
+        assert names == {"manual.ts.example.com", "another.ts.example.com"}
+
+
 class TestDnsSyncGetRecordStatus:
     """Tests for get_record_status."""
 

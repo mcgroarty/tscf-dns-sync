@@ -106,6 +106,35 @@ def print_list_output(sync: DnsSync) -> None:
     )
 
 
+def print_list_unmanaged_output(sync: DnsSync) -> None:
+    """Print the --list-unmanaged output table."""
+    records = sync.list_unmanaged_records()
+
+    if not records:
+        print("No unmanaged A/AAAA records found in zone")
+        return
+
+    print("\nUnmanaged A/AAAA Records in Zone\n")
+
+    # Header
+    header = f"{'Hostname':<40} {'Type':<5} {'Content':<40} {'Comment':<30}"
+    print(header)
+    print("─" * len(header))
+
+    for record in records:
+        comment = record.comment or ""
+        if len(comment) > 27:
+            comment = comment[:27] + "..."
+        print(
+            f"{record.name:<40} "
+            f"{record.type:<5} "
+            f"{record.content:<40} "
+            f"{comment:<30}"
+        )
+
+    print(f"\nTotal: {len(records)} unmanaged records")
+
+
 def print_sync_output(result: SyncResult, quiet: bool) -> None:
     """Print sync results."""
     if quiet:
@@ -187,6 +216,13 @@ def create_parser() -> argparse.ArgumentParser:
         action="store_true",
         dest="list_records",
         help="List all managed records and exit",
+    )
+
+    parser.add_argument(
+        "--list-unmanaged",
+        action="store_true",
+        dest="list_unmanaged",
+        help="List all unmanaged A/AAAA records in the zone and exit",
     )
 
     parser.add_argument(
@@ -277,6 +313,15 @@ def main() -> int:
     if args.list_records:
         try:
             print_list_output(sync)
+            return ExitCode.SUCCESS
+        except CloudflareError as e:
+            logger.error(f"CloudFlare error: {e}")
+            return e.exit_code
+
+    # Handle --list-unmanaged
+    if args.list_unmanaged:
+        try:
+            print_list_unmanaged_output(sync)
             return ExitCode.SUCCESS
         except CloudflareError as e:
             logger.error(f"CloudFlare error: {e}")

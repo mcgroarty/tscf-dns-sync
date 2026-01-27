@@ -90,7 +90,9 @@ Options:
   --dry-run                   Preview changes without applying them
   --flush                     Remove all stale records immediately, ignoring expiration_days
                               (combine with --dry-run to preview deletions)
+  --purge                     Delete ALL managed records (combine with --dry-run to preview)
   --list                      List all managed records and exit (requires config file)
+  --list-unmanaged            List A/AAAA records NOT managed by this tool and exit
   --validate                  Validate config file and API credentials, then exit
   --verbose, -v               Increase log verbosity (can be repeated)
   --quiet, -q                 Suppress non-error output
@@ -116,6 +118,23 @@ oldbox.ts.example.com         A     100.64.1.99         2025-12-01  2026-01-14  
 workstation.ts.example.com    A     100.64.1.1          2026-01-01  2026-01-26  active
 
 Total: 5 records (4 active, 1 stale)
+```
+
+### --list-unmanaged Output
+
+The `--list-unmanaged` option displays A/AAAA records in the zone that are NOT
+managed by this script (i.e., manually created or managed by other tools):
+
+```text
+Unmanaged A/AAAA Records in Zone
+
+Hostname                              Type  Content                       Comment
+───────────────────────────────────────────────────────────────────────────────────────
+k3s-node01.ts.example.com             A     192.168.1.10                  k3s cluster
+k3s-node02.ts.example.com             A     192.168.1.11                  k3s cluster
+proxy.ts.example.com                  A     10.0.0.1
+
+Total: 3 unmanaged records
 ```
 
 ### Sync Output

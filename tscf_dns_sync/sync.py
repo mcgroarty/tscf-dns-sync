@@ -291,12 +291,12 @@ class DnsSync:
         # Get existing records from CloudFlare
         logger.debug("Fetching DNS records from CloudFlare")
         existing = self.cloudflare.get_dns_records()
-        logger.info(f"Found {len(existing)} existing DNS records")
 
         # Parse managed vs unmanaged
         managed, unmanaged = self._parse_managed_records(existing)
-        logger.debug(
-            f"Found {len(managed)} managed records, {len(unmanaged)} unmanaged"
+        logger.info(
+            f"Found {len(existing)} DNS records in zone "
+            f"({len(managed)} managed, {len(unmanaged)} unmanaged)"
         )
 
         # Detect conflicts
@@ -439,6 +439,22 @@ class DnsSync:
         result.sort(key=lambda r: r.record.name)
 
         return result
+
+    def list_unmanaged_records(self) -> list[DnsRecord]:
+        """List all A/AAAA records NOT managed by this script.
+
+        Returns:
+            List of DnsRecord objects, sorted by hostname.
+        """
+        logger.debug("Fetching DNS records from CloudFlare")
+        existing = self.cloudflare.get_dns_records()
+
+        _, unmanaged = self._parse_managed_records(existing)
+
+        # Sort by hostname
+        unmanaged.sort(key=lambda r: r.name)
+
+        return unmanaged
 
     def purge_all_records(self) -> list[ManagedRecord]:
         """Purge all records managed by this script.

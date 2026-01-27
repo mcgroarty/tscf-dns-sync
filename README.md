@@ -103,6 +103,8 @@ Options:
   -c, --config FILE    Path to config file (required)
   --dry-run            Preview changes without applying them
   --list               Show all managed DNS records
+  --list-unmanaged     Show A/AAAA records in the zone NOT managed by this tool
+  --purge              Delete ALL managed records (use with --dry-run to preview)
   --flush              Delete stale records immediately (ignore expiration_days)
   --validate           Test API credentials and exit
   -v, --verbose        Show more details (use -vv for debug output)
