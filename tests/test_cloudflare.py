@@ -5,11 +5,10 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 import pytest
-import requests
 
+from tscf_dns_sync.cloudflare import CloudflareClient, CloudflareError
 from tscf_dns_sync.config import CloudflareConfig
 from tscf_dns_sync.models import ExitCode
-from tscf_dns_sync.cloudflare import CloudflareClient, CloudflareError
 
 
 @pytest.fixture
@@ -75,9 +74,7 @@ class TestCloudflareClient:
         result = client._ensure_zone_id()
         assert result == "test-zone-id"
 
-    def test_ensure_zone_id_auto_detect(
-        self, client_no_zone: CloudflareClient
-    ) -> None:
+    def test_ensure_zone_id_auto_detect(self, client_no_zone: CloudflareClient) -> None:
         """Test _ensure_zone_id auto-detection."""
         with patch.object(client_no_zone.session, "request") as mock_request:
             mock_response = MagicMock()
@@ -96,9 +93,7 @@ class TestCloudflareClient:
             assert result == "zone-123"
             assert client_no_zone.zone_id == "zone-123"
 
-    def test_ensure_zone_id_no_match(
-        self, client_no_zone: CloudflareClient
-    ) -> None:
+    def test_ensure_zone_id_no_match(self, client_no_zone: CloudflareClient) -> None:
         """Test _ensure_zone_id when no zone matches."""
         with patch.object(client_no_zone.session, "request") as mock_request:
             mock_response = MagicMock()
@@ -116,6 +111,32 @@ class TestCloudflareClient:
 
             assert exc_info.value.exit_code == ExitCode.CONFIG_ERROR
             assert "could not find" in str(exc_info.value).lower()
+
+    def test_ensure_zone_id_rejects_suffix_without_dot(
+        self, cloudflare_config_no_zone: CloudflareConfig
+    ) -> None:
+        """Test that zone matching requires proper subdomain (dot separator).
+
+        e.g., 'notexample.com' should NOT match zone 'example.com'
+        """
+        # Create client with domain that shares suffix but isn't a subdomain
+        client = CloudflareClient(cloudflare_config_no_zone, domain="notexample.com")
+
+        with patch.object(client.session, "request") as mock_request:
+            mock_response = MagicMock()
+            mock_response.status_code = 200
+            mock_response.json.return_value = {
+                "success": True,
+                "result": [
+                    {"id": "zone-123", "name": "example.com"},
+                ],
+            }
+            mock_request.return_value = mock_response
+
+            with pytest.raises(CloudflareError) as exc_info:
+                client._ensure_zone_id()
+
+            assert exc_info.value.exit_code == ExitCode.CONFIG_ERROR
 
     def test_request_auth_failure(self, client: CloudflareClient) -> None:
         """Test request with authentication failure."""

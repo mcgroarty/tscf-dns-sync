@@ -153,9 +153,10 @@ class CloudflareClient:
 
         for zone in zones:
             zone_name = zone.get("name", "")
-            if (self.domain.endswith(zone_name) or self.domain == zone_name) and len(
-                zone_name
-            ) > longest_match:
+            # Match if domain equals zone or is a proper subdomain (has . before zone)
+            if (
+                self.domain == zone_name or self.domain.endswith("." + zone_name)
+            ) and len(zone_name) > longest_match:
                 longest_match = len(zone_name)
                 matching_zone = zone
 
@@ -217,7 +218,7 @@ class CloudflareClient:
                         DnsRecord(
                             id=record_data["id"],
                             name=name,
-                            type=record_type_val,  # type: ignore[arg-type]
+                            type=record_type_val,
                             content=record_data["content"],
                             ttl=record_data.get("ttl", 1),
                             proxied=record_data.get("proxied", False),
@@ -335,7 +336,7 @@ class CloudflareClient:
         self,
         record_id: str,
         name: str,
-        record_type: RecordType,
+        record_type: str,
         content: str,
         ttl: int,
         proxied: bool,

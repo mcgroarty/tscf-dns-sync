@@ -42,7 +42,7 @@ class DnsRecord:
 
     id: str
     name: str
-    type: RecordType
+    type: str  # A, AAAA, CNAME, etc.
     content: str  # IP address
     ttl: int
     proxied: bool
@@ -100,7 +100,7 @@ class RecordChange:
     """Represents a change to a DNS record."""
 
     action: Literal["create", "update", "delete"]
-    record_type: RecordType
+    record_type: str  # A, AAAA
     hostname: str
     new_ip: str | None = None
     old_ip: str | None = None

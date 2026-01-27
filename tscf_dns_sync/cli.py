@@ -177,6 +177,12 @@ def create_parser() -> argparse.ArgumentParser:
     )
 
     parser.add_argument(
+        "--purge",
+        action="store_true",
+        help="Delete ALL managed records (identified by tag) and exit",
+    )
+
+    parser.add_argument(
         "--list",
         action="store_true",
         dest="list_records",
@@ -271,6 +277,21 @@ def main() -> int:
     if args.list_records:
         try:
             print_list_output(sync)
+            return ExitCode.SUCCESS
+        except CloudflareError as e:
+            logger.error(f"CloudFlare error: {e}")
+            return e.exit_code
+
+    # Handle --purge
+    if args.purge:
+        try:
+            purged = sync.purge_all_records()
+            if not purged:
+                print("No managed records found to purge.")
+            elif config.sync.dry_run:
+                print(f"\n[DRY RUN] Would delete {len(purged)} records.")
+            else:
+                print(f"\nDeleted {len(purged)} records.")
             return ExitCode.SUCCESS
         except CloudflareError as e:
             logger.error(f"CloudFlare error: {e}")

@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from datetime import date, timedelta
+from typing import cast
 
 from tscf_dns_sync.cloudflare import CloudflareClient
 from tscf_dns_sync.config import Config
@@ -360,7 +361,7 @@ class DnsSync:
                 logger.debug(f"Creating record: {change.hostname} {change.record_type}")
                 self.cloudflare.create_record(
                     name=change.hostname,
-                    record_type=change.record_type,
+                    record_type=cast(RecordType, change.record_type),
                     content=change.new_ip,
                     ttl=self.config.dns.ttl,
                     proxied=self.config.dns.proxied,
@@ -438,6 +439,38 @@ class DnsSync:
         result.sort(key=lambda r: r.record.name)
 
         return result
+
+    def purge_all_records(self) -> list[ManagedRecord]:
+        """Purge all records managed by this script.
+
+        This deletes ALL records that have our tag, regardless of status.
+        Respects the dry_run configuration setting.
+
+        Returns:
+            List of ManagedRecord objects that were (or would be) deleted.
+        """
+        managed = self.list_managed_records()
+
+        if not managed:
+            logger.info("No managed records found to purge")
+            return []
+
+        logger.info(f"Found {len(managed)} managed records to purge")
+
+        for record in managed:
+            if self.config.sync.dry_run:
+                logger.info(
+                    f"[DRY RUN] Would delete: {record.record.name} "
+                    f"{record.record.type} -> {record.record.content}"
+                )
+            else:
+                logger.info(
+                    f"Deleting: {record.record.name} "
+                    f"{record.record.type} -> {record.record.content}"
+                )
+                self.cloudflare.delete_record(record.record.id)
+
+        return managed
 
     def get_record_status(self, record: ManagedRecord) -> tuple[str, int | None]:
         """Get the status of a managed record.

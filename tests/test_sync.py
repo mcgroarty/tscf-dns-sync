@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -436,3 +436,106 @@ class TestDnsSyncGetRecordStatus:
         status, days = sync.get_record_status(managed)
         assert status == "expired"
         assert days == 0  # Expired records return 0 days remaining
+
+
+class TestDnsSyncPurgeAllRecords:
+    """Tests for purge_all_records."""
+
+    def test_purge_no_records(self, sync: DnsSync, mock_cloudflare: MagicMock) -> None:
+        """Test purge with no managed records."""
+        mock_cloudflare.get_dns_records.return_value = []
+
+        result = sync.purge_all_records()
+
+        assert result == []
+        mock_cloudflare.delete_record.assert_not_called()
+
+    def test_purge_with_records(
+        self, sync: DnsSync, mock_cloudflare: MagicMock
+    ) -> None:
+        """Test purge deletes all managed records."""
+        today = date.today()
+        mock_cloudflare.get_dns_records.return_value = [
+            DnsRecord(
+                id="rec1",
+                name="server.ts.example.com",
+                type="A",
+                content="100.64.1.1",
+                ttl=300,
+                proxied=False,
+                comment=f"tscf-test|{today}|{today}",
+            ),
+            DnsRecord(
+                id="rec2",
+                name="laptop.ts.example.com",
+                type="A",
+                content="100.64.1.2",
+                ttl=300,
+                proxied=False,
+                comment=f"tscf-test|{today}|{today}",
+            ),
+        ]
+
+        result = sync.purge_all_records()
+
+        assert len(result) == 2
+        assert mock_cloudflare.delete_record.call_count == 2
+        mock_cloudflare.delete_record.assert_any_call("rec1")
+        mock_cloudflare.delete_record.assert_any_call("rec2")
+
+    def test_purge_dry_run(
+        self, mock_config: Config, mock_tailscale: MagicMock, mock_cloudflare: MagicMock
+    ) -> None:
+        """Test purge in dry-run mode doesn't delete."""
+        # Enable dry run
+        mock_config.sync.dry_run = True
+        sync = DnsSync(mock_config, mock_tailscale, mock_cloudflare)
+
+        today = date.today()
+        mock_cloudflare.get_dns_records.return_value = [
+            DnsRecord(
+                id="rec1",
+                name="server.ts.example.com",
+                type="A",
+                content="100.64.1.1",
+                ttl=300,
+                proxied=False,
+                comment=f"tscf-test|{today}|{today}",
+            ),
+        ]
+
+        result = sync.purge_all_records()
+
+        assert len(result) == 1
+        mock_cloudflare.delete_record.assert_not_called()
+
+    def test_purge_ignores_unmanaged(
+        self, sync: DnsSync, mock_cloudflare: MagicMock
+    ) -> None:
+        """Test purge only affects records with our tag."""
+        today = date.today()
+        mock_cloudflare.get_dns_records.return_value = [
+            DnsRecord(
+                id="rec1",
+                name="server.ts.example.com",
+                type="A",
+                content="100.64.1.1",
+                ttl=300,
+                proxied=False,
+                comment=f"tscf-test|{today}|{today}",  # Managed
+            ),
+            DnsRecord(
+                id="rec2",
+                name="manual.ts.example.com",
+                type="A",
+                content="100.64.1.2",
+                ttl=300,
+                proxied=False,
+                comment="manually created",  # Unmanaged
+            ),
+        ]
+
+        result = sync.purge_all_records()
+
+        assert len(result) == 1
+        mock_cloudflare.delete_record.assert_called_once_with("rec1")
